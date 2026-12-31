@@ -14,20 +14,19 @@ void createText(Text &text, Font &font, int size, Color color) {
 }
 
 void setSprite(Sprite &sprite, Texture &texture, float size, Vector2f position) {
-    sprite.setTexture(texture);
     Vector2u tex_size = texture.getSize();
-    sprite.setScale(size / tex_size.x, size / tex_size.y);
+    sprite.setScale(Vector2f(size / tex_size.x, size / tex_size.y));
     sprite.setPosition(position);
 }
 
 void setNormalizedOrigin(sf::Sprite &sprite, float normX, float normY) {
     FloatRect bounds = sprite.getLocalBounds();
-    sprite.setOrigin(bounds.left + bounds.width * normX, bounds.top + bounds.height * normY);
+    sprite.setOrigin(Vector2f(bounds.position.x + bounds.size.x * normX, bounds.position.y + bounds.size.y * normY));
 }
 
 void setCircle(CircleShape &circle, float radius, Color color, Vector2f position) {
     circle.setRadius(radius);
-    circle.setOrigin(circle.getRadius(), circle.getRadius());
+    circle.setOrigin(Vector2f(circle.getRadius(), circle.getRadius()));
     circle.setFillColor(color);
     circle.setPosition(position);
 }

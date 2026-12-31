@@ -1,18 +1,19 @@
 #include "tower.hpp"
 
 Tower::Tower(Vector2f position_, int price_, float cooldown_, Texture &texture_, float radius_)
-    : position(position_), price(price_), cooldown(cooldown_), texture(texture_), radius(radius_) {
+    : position(position_), price(price_), radius(radius_), cooldown(cooldown_), texture(texture_), sprite(texture) {
     setSprite(sprite, texture_, TOWER_SIZE, position);
 }
 
 GameTower::GameTower(
     Vector2f position_, int price_, float cooldown_, Texture &texture_, float radius_, Texture &ray_texture_, shared_ptr<SoundManager> sound_manager_)
-    : Tower(position_, price_, cooldown_, texture_, radius_), ray_texture(ray_texture_), sound_manager(sound_manager_) {
+    : Tower(position_, price_, cooldown_, texture_, radius_),
+      sound_manager(sound_manager_),
+      ray_texture(ray_texture_),
+      ray_sprite(ray_texture) {
     setNormalizedOrigin(sprite, 0.5, 0.5);
 
     setCircle(radius_circle, radius, RADIUS_COLOR, position);
-
-    ray_sprite.setTexture(ray_texture_);
 
     sound_manager->loadSound(LASER_SOUND_FILENAME);
 }
@@ -27,18 +28,25 @@ IceTower::IceTower(
 
 Cannon::Cannon(Vector2f position_, int price_, float cooldown_, Texture &texture_, float radius_, Texture &ray_texture_, Texture &explosion_texture_,
     shared_ptr<SoundManager> sound_manager_)
-    : GameTower(position_, price_, cooldown_, texture_, radius_, ray_texture_, sound_manager_), explosion_texture(explosion_texture_) {
+    : GameTower(position_, price_, cooldown_, texture_, radius_, ray_texture_, sound_manager_),
+      explosion_texture(explosion_texture_),
+      explosion_sprite(explosion_texture) {
     setSprite(explosion_sprite, explosion_texture_, 2 * BOMB_RADIUS);
 }
 
 ShopTower::ShopTower(Vector2f position_, string name_, int price_, float size_, float cooldown_, Texture &texture_, float radius_)
-    : Tower(position_, price_, cooldown_, texture_, radius_), name(name_), size(size_) {
+    : Tower(position_, price_, cooldown_, texture_, radius_),
+      name(name_),
+      desc_text(font),
+      title(font),
+      size(size_),
+      availble(false) {
     setNormalizedOrigin(sprite, 0, 0);
     Vector2u tex_size = texture.getSize();
-    sprite.setScale(size / tex_size.x, size / tex_size.y);
+    sprite.setScale(Vector2f(size / tex_size.x, size / tex_size.y));
     FloatRect bounds = sprite.getGlobalBounds();
-    
-    if (!font.loadFromFile(DESCRIBTION_FONT_FILENAME)) {
+
+    if (!font.openFromFile(DESCRIBTION_FONT_FILENAME)) {
         cerr << "Could not load scoreboard font\n";
     }
 
@@ -46,7 +54,8 @@ ShopTower::ShopTower(Vector2f position_, string name_, int price_, float size_, 
     createText(desc_text, font, 12, Color::White);
     createText(title, font, 12, Color::White);
     setDescText();
-    handleRect(highlightRect, Vector2f(bounds.width, bounds.height), Color::Transparent, HIGHLIGHT_OUTLINE, Color::White, Vector2f(bounds.left, bounds.top));
+    handleRect(highlightRect, Vector2f(bounds.size.x, bounds.size.y), Color::Transparent, HIGHLIGHT_OUTLINE, Color::White,
+        Vector2f(bounds.position.x, bounds.position.y));
 }
 
 void ShopTower::draw(RenderWindow &window) {
@@ -99,23 +108,23 @@ void Cannon::draw(RenderWindow &window) {
 
 bool Tower::containsMouse(Vector2i mouse_pos) {
     FloatRect spriteBounds = sprite.getGlobalBounds();
-    float centerWidth = spriteBounds.width * 0.75f;
-    float centerHeight = spriteBounds.height * 0.75f;
-    float centerX = spriteBounds.left + (spriteBounds.width - centerWidth) / 2;
-    float centerY = spriteBounds.top + (spriteBounds.height - centerHeight) / 2;
+    float centerWidth = spriteBounds.size.x * 0.75f;
+    float centerHeight = spriteBounds.size.y * 0.75f;
+    float centerX = spriteBounds.position.x + (spriteBounds.size.x - centerWidth) / 2;
+    float centerY = spriteBounds.position.y + (spriteBounds.size.y - centerHeight) / 2;
 
-    FloatRect centerRect(centerX, centerY, centerWidth, centerHeight);
+    FloatRect centerRect(Vector2f(centerX, centerY), Vector2f(centerWidth, centerHeight));
 
-    return centerRect.contains(mouse_pos.x, mouse_pos.y);
+    return centerRect.contains(Vector2f(mouse_pos.x, mouse_pos.y));
 }
 
 void ShopTower::handleBeingHovered(RenderWindow &window) {
     FloatRect bounds = sprite.getGlobalBounds();
-    description.setPosition(window.getSize().x - SHOP_WIDTH, SCORE_BOARD_HEIGHT + bounds.height);
+    description.setPosition(Vector2f(window.getSize().x - SHOP_WIDTH, SCORE_BOARD_HEIGHT + bounds.size.y));
 
     FloatRect textBounds = title.getLocalBounds();
-    title.setOrigin(textBounds.left + textBounds.width / 2.f, textBounds.top + textBounds.height / 2.f);
-    title.setPosition(description.getPosition().x + SHOP_WIDTH / 2.f, description.getPosition().y);
+    title.setOrigin(Vector2f(textBounds.position.x + textBounds.size.x / 2.f, textBounds.position.y + textBounds.size.y / 2.f));
+    title.setPosition(Vector2f(description.getPosition().x + SHOP_WIDTH / 2.f, description.getPosition().y));
     desc_text.setPosition(description.getPosition());
 
     window.draw(description);
@@ -149,7 +158,7 @@ r_dir normalizeRotation(float angle) {
 }
 
 float GameTower::getRotation() {
-    float alpha1 = sprite.getRotation();
+    float alpha1 = sprite.getRotation().asDegrees();
     double x = locked_in_enemy->getPosition().x - position.x;
     double y = position.y - locked_in_enemy->getPosition().y;
     double radians = atan2(x, y);
@@ -163,9 +172,9 @@ void GameTower::rotateTower(float dt) {
         float rotation = this->getRotation();
         r_dir direction = normalizeRotation(rotation);
         if (direction == CW)
-            sprite.rotate(dt * ROTATION_SPEED);
+            sprite.rotate(degrees(dt * ROTATION_SPEED));
         else if (direction == CCW)
-            sprite.rotate(dt * -ROTATION_SPEED);
+            sprite.rotate(degrees(dt * -ROTATION_SPEED));
     }
 }
 
@@ -227,8 +236,8 @@ int getBombCasualties(Vector2f bomb_pos, vector<shared_ptr<Balloon>> enemies) {
 
 void GameTower::handleLaser() {
     sound_manager->playSound(LASER_SOUND_FILENAME);
-    ray_sprite.setScale(TOWER_SIZE / texture.getSize().x, getDistance(position, locked_in_enemy->getPosition()) / ray_texture.getSize().y);
-    ray_sprite.setOrigin(ray_sprite.getLocalBounds().width / 2, ray_sprite.getLocalBounds().height);
+    ray_sprite.setScale(Vector2f(TOWER_SIZE / texture.getSize().x, getDistance(position, locked_in_enemy->getPosition()) / ray_texture.getSize().y));
+    ray_sprite.setOrigin(Vector2f(ray_sprite.getLocalBounds().size.x / 2, ray_sprite.getLocalBounds().size.y));
     ray_sprite.setPosition(position);
     ray_sprite.setRotation(sprite.getRotation());
 }
@@ -273,7 +282,7 @@ void Cannon::shootEnemy() {
         if (dir == ND && this->isInRange(locked_in_enemy->getPosition())) {
             for (auto enemy : bomb_casualties) enemy->pop();
             FloatRect bounds = explosion_sprite.getLocalBounds();
-            explosion_sprite.setOrigin(bounds.width / 2.f, bounds.height / 2.f);
+            explosion_sprite.setOrigin(Vector2f(bounds.size.x / 2.f, bounds.size.y / 2.f));
             explosion_sprite.setPosition(locked_in_enemy->getPosition());
             clock.restart();
             shooting_ray = true;

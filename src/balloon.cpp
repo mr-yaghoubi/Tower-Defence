@@ -8,16 +8,16 @@ Balloon::Balloon(Texture &texture_, Vector2f position_, Vector2i v_dir_, float s
       speed(speed_),
       point(point_),
       frozen_texture(frozen_texture_),
+      sprite(texture),
+      frozen_sprite(frozen_texture),
       sound_manager(sound_manager_) {
     Vector2u tex_size = texture.getSize();
-    sprite.setTexture(texture);
     sprite.setPosition(position);
-    sprite.setScale(BALLOON_SIZE / tex_size.x, BALLOON_SIZE / tex_size.x);
-    sprite.setOrigin(tex_size.x / 2, tex_size.y * 2 / 3);
+    sprite.setScale(Vector2f(BALLOON_SIZE / tex_size.x, BALLOON_SIZE / tex_size.x));
+    sprite.setOrigin(Vector2f(tex_size.x / 2, tex_size.y * 2 / 3));
 
-    frozen_sprite.setTexture(frozen_texture_);
-    frozen_sprite.setScale(BALLOON_SIZE / frozen_texture_.getSize().x, BALLOON_SIZE / frozen_texture_.getSize().x);
-    frozen_sprite.setOrigin(frozen_texture_.getSize().x / 2, frozen_texture_.getSize().y * 2 / 3);
+    frozen_sprite.setScale(Vector2f(BALLOON_SIZE / frozen_texture_.getSize().x, BALLOON_SIZE / frozen_texture_.getSize().x));
+    frozen_sprite.setOrigin(Vector2f(frozen_texture_.getSize().x / 2, frozen_texture_.getSize().y * 2 / 3));
 
     sound_manager->loadSound(BALLOON_FREEZE_SOUND_FILENAME);
     sound_manager->loadSound(BALLOON_POP_SOUND_FILENAME);
@@ -25,11 +25,12 @@ Balloon::Balloon(Texture &texture_, Vector2f position_, Vector2i v_dir_, float s
 
 Normal::Normal(Texture &texture_, Vector2f position_, Vector2i v_dir, float speed, int point_, Texture &frozen_texture_, Texture &popped_texture_,
     shared_ptr<SoundManager> sound_manager_)
-    : Balloon(texture_, position_, v_dir, speed, point_, frozen_texture_, sound_manager_), popped_texture(popped_texture_) {
+    : Balloon(texture_, position_, v_dir, speed, point_, frozen_texture_, sound_manager_),
+      popped_texture(popped_texture_),
+      popped_sprite(popped_texture_) {
     type = NORMAL;
-    popped_sprite.setTexture(popped_texture_);
-    popped_sprite.setScale(1.5 * BALLOON_SIZE / popped_texture_.getSize().x, 1.5 * BALLOON_SIZE / popped_texture_.getSize().x);
-    popped_sprite.setOrigin(popped_texture_.getSize().x / 2, popped_texture_.getSize().y / 2);
+    popped_sprite.setScale(Vector2f(1.5 * BALLOON_SIZE / popped_texture_.getSize().x, 1.5 * BALLOON_SIZE / popped_texture_.getSize().x));
+    popped_sprite.setOrigin(Vector2f(popped_texture_.getSize().x / 2, popped_texture_.getSize().y / 2));
 }
 
 Pregnant::Pregnant(
@@ -60,7 +61,7 @@ void Balloon::move(float dt) {
     if (clock.getElapsedTime().asSeconds() >= FREEZE_TIME && state == FROZEN) state = NORMAL_STATE;
     if (clock.getElapsedTime().asSeconds() >= POP_TIME && state == POPPED) state = DESTROYED;
     if (state == NORMAL_STATE) {
-        sprite.move(v_dir.x * dt * speed, v_dir.y * dt * speed);
+        sprite.move(Vector2f(v_dir.x * dt * speed, v_dir.y * dt * speed));
         position = sprite.getPosition();
     }
 }

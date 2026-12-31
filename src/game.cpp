@@ -10,10 +10,10 @@ Game::Game() {
     int map_height = map.size();
     int map_width = map[0].size();
 
-    window.create(VideoMode((unsigned int)(TILE_SIZE * map_width + SHOP_WIDTH), (unsigned int)(TILE_SIZE * map_height)), "Blooooons Defence",
-        Style::Titlebar | Style::Close);
+    window.create(VideoMode(Vector2u((unsigned int)(TILE_SIZE * map_width + SHOP_WIDTH), (unsigned int)(TILE_SIZE * map_height))),
+        "Blooooons Defence", Style::Titlebar | Style::Close);
     VideoMode desktop = VideoMode::getDesktopMode();
-    window.setPosition(Vector2i((desktop.width - window.getSize().x) / 2, (desktop.height - window.getSize().y) / 2));
+    window.setPosition(Vector2i((desktop.size.x - window.getSize().x) / 2, (desktop.size.y - window.getSize().y) / 2));
     readWaveConfigs();
     shared_ptr<TextureManager> texture_manager = make_shared<TextureManager>();
     sound_manager = make_shared<SoundManager>();
@@ -23,16 +23,16 @@ Game::Game() {
     input.close();
 
     game_over_texture = texture_manager->getTexture(GAME_OVER_DISPLAY_FILENAME);
-    Game_over_sprite.setTexture(game_over_texture);
-    Game_over_sprite.setOrigin(game_over_texture.getSize().x / 2.0f, game_over_texture.getSize().y / 2.0f);
-    Game_over_sprite.setPosition(window.getSize().x / 2.0f, window.getSize().y / 2.0f);
-    Game_over_sprite.scale(window.getSize().x / game_over_texture.getSize().x, window.getSize().y / game_over_texture.getSize().y);
+    Game_over_sprite.emplace(game_over_texture);
+    Game_over_sprite->setOrigin(Vector2f(game_over_texture.getSize().x / 2.0f, game_over_texture.getSize().y / 2.0f));
+    Game_over_sprite->setPosition(Vector2f(window.getSize().x / 2.0f, window.getSize().y / 2.0f));
+    Game_over_sprite->setScale(Vector2f(window.getSize().x / game_over_texture.getSize().x, window.getSize().y / game_over_texture.getSize().y));
 
     you_win_texture = texture_manager->getTexture(YOU_WIN_DISPLAY_FILENAME);
-    you_win_sprite.setTexture(you_win_texture);
-    you_win_sprite.setOrigin(you_win_texture.getSize().x / 2.0f, you_win_texture.getSize().y / 2.0f);
-    you_win_sprite.setPosition(window.getSize().x / 2.0f, window.getSize().y / 2.0f);
-    you_win_sprite.scale(window.getSize().x / you_win_texture.getSize().x, window.getSize().y / you_win_texture.getSize().y);
+    you_win_sprite.emplace(you_win_texture);
+    you_win_sprite->setOrigin(Vector2f(you_win_texture.getSize().x / 2.0f, you_win_texture.getSize().y / 2.0f));
+    you_win_sprite->setPosition(Vector2f(window.getSize().x / 2.0f, window.getSize().y / 2.0f));
+    you_win_sprite->setScale(Vector2f(window.getSize().x / you_win_texture.getSize().x, window.getSize().y / you_win_texture.getSize().y));
 
     state = PLAYING;
 }
@@ -52,17 +52,16 @@ void Game::run() {
     if (!music.openFromFile(NAMELESS_KING_MUSIC_FILENAME)) cerr << "Unable to load music file" << endl;
     if (!win.openFromFile(DR_STOP_SOUND_FILENAME)) cerr << "Unable to load music file" << endl;
     if (!lose.openFromFile(YOU_DIED_SOUND_FILENAME)) cerr << "Unable to load music file" << endl;
-    music.setLoop(true);
+    music.setLooping(true);
     music.play();
     while (window.isOpen()) {
-        Event event;
-        while (window.pollEvent(event)) {
-            if (event.type == Event::Closed) {
+        while (const std::optional event = window.pollEvent()) {
+            if (event->is<Event::Closed>()) {
                 window.close();
             }
             if (state == PLAYING) {
-                if (event.type == Event::MouseButtonPressed) {
-                    if (event.mouseButton.button == Mouse::Left) {
+                if (const auto* mouseButton = event->getIf<Event::MouseButtonPressed>()) {
+                    if (mouseButton->button == Mouse::Button::Left) {
                         Vector2i mousePos = Mouse::getPosition(window);
                         chosen_tower = game_shop->handleBuyingTower(mousePos);
                         if (chosen_tower != NULL) {
@@ -74,7 +73,7 @@ void Game::run() {
                             chosen_tower = nullptr;
                         }
                     }
-                    if (event.mouseButton.button == Mouse::Right) {
+                    if (mouseButton->button == Mouse::Button::Right) {
                         chosen_tower = nullptr;
                         game_shop->abortBuying();
                     }
@@ -104,7 +103,7 @@ void Game::run() {
 
         if (state == GAME_OVER) {
             window.clear();
-            window.draw(Game_over_sprite);
+            window.draw(*Game_over_sprite);
             window.display();
             if (!hasPlayedLoseMusic) {
                 lose.play();
@@ -114,7 +113,7 @@ void Game::run() {
         if (state == GAME_WON)
             if (clock.getElapsedTime().asSeconds() > WAITING_TIME) {
                 window.clear();
-                window.draw(you_win_sprite);
+                window.draw(*you_win_sprite);
                 window.display();
                 if (!hasPlayedWinMusic) {
                     win.play();
