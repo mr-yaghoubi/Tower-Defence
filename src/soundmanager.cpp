@@ -16,10 +16,10 @@ void SoundManager::playSound(const string& filename, float volume) {
     }
 
     for (auto& sound : sound_pool) {
-        if (sound.getStatus() == Sound::Stopped) {
-            sound.setBuffer(*buffers[filename]);
-            sound.setVolume(volume);
-            sound.play();
+        if (!sound || sound->getStatus() == SoundSource::Status::Stopped) {
+            sound = make_unique<Sound>(*buffers[filename]);
+            sound->setVolume(volume);
+            sound->play();
             return;
         }
     }
@@ -27,9 +27,9 @@ void SoundManager::playSound(const string& filename, float volume) {
     Sound* quietest_sound = nullptr;
     float quietest_volume = -1.f;
     for (auto& sound : sound_pool) {
-        if (sound.getVolume() < quietest_volume || quietest_volume < 0.f) {
-            quietest_volume = sound.getVolume();
-            quietest_sound = &sound;
+        if (sound->getVolume() < quietest_volume || quietest_volume < 0.f) {
+            quietest_volume = sound->getVolume();
+            quietest_sound = sound.get();
         }
     }
 

@@ -14,7 +14,7 @@ using namespace sf;
 class SoundManager {
 private:
     map<string, shared_ptr<SoundBuffer>> buffers;
-    vector<Sound> sound_pool;
+    vector<unique_ptr<Sound>> sound_pool;
     static const int MAX_SOUNDS = 16;
 
 public:

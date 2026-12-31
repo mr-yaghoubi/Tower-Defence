@@ -26,7 +26,7 @@ Shop::Shop(shared_ptr<TextureManager> texture_manager_, RenderWindow &window, in
     }
 
     shop_rectangle.setSize(Vector2f(SHOP_WIDTH, window.getSize().y - SCORE_BOARD_HEIGHT));
-    shop_rectangle.setPosition(window.getSize().x - SHOP_WIDTH, SCORE_BOARD_HEIGHT);
+    shop_rectangle.setPosition(Vector2f(window.getSize().x - SHOP_WIDTH, SCORE_BOARD_HEIGHT));
     shop_rectangle.setFillColor(Color(200, 200, 200));
 }
 
